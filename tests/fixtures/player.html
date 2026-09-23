@@ -1,0 +1,10 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>Local media fixture</title></head><body>
+<h1>Media Focus Relay · fixture</h1><p>로컬 합성 미디어입니다. 실제 사이트 판별 검증을 대체하지 않습니다.</p>
+<video data-fixture-primary controls loop muted width="480" height="270" src="/tone.wav"></video>
+<button id="play">재생</button><button id="pause">직접 정지</button><button id="replace">요소 교체</button>
+<script>
+const query=new URLSearchParams(location.search);let v=document.querySelector('video');v.dataset.kind=query.get('kind')||'unknown';
+document.querySelector('#play').onclick=()=>v.play();document.querySelector('#pause').onclick=()=>v.pause();
+document.querySelector('#replace').onclick=()=>{const n=v.cloneNode(true);n.removeAttribute('autoplay');n.autoplay=false;v.replaceWith(n);v=n;};
+if(query.has('autoplay'))v.autoplay=true;
+</script></body></html>

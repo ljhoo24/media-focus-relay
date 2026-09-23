@@ -1,0 +1,52 @@
+{
+  "date": "2026-09-23T09:08:43.463Z",
+  "browser": "153.0.8010.12",
+  "scope": "Fresh anonymous headless context; no extension installed; muted standard media API only; not extension/service or audible acceptance",
+  "results": [
+    {
+      "site": "YouTube VOD",
+      "url": "https://www.youtube.com/watch?v=ASCMw-UCafA",
+      "status": "STANDARD_MEDIA_CONTROL_ONLY",
+      "before": {
+        "paused": true,
+        "readyState": 4,
+        "duration": 3625.861,
+        "error": null
+      },
+      "control": {
+        "initiallyPlaying": true,
+        "pauseConfirmed": true,
+        "playConfirmed": true,
+        "playerMuted": true
+      },
+      "ui": [
+        "재생",
+        "재생목록",
+        "자동재생 취소",
+        "일시중지(k)",
+        "TV에서 재생"
+      ]
+    },
+    {
+      "site": "Chzzk VOD",
+      "url": "https://chzzk.naver.com/video/15332439",
+      "status": "STANDARD_MEDIA_CONTROL_ONLY",
+      "before": {
+        "paused": true,
+        "readyState": 4,
+        "duration": 22449.9,
+        "error": null
+      },
+      "control": {
+        "initiallyPlaying": true,
+        "pauseConfirmed": true,
+        "playConfirmed": true,
+        "playerMuted": true
+      },
+      "ui": [
+        "다음 동영상 재생",
+        "재생"
+      ]
+    }
+  ]
+}

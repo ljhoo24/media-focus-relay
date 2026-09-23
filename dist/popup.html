@@ -1,0 +1,7 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>Media Focus Relay</title><link rel="stylesheet" href="styles.css"></head>
+<body><main><h1>Media Focus Relay</h1><label class="toggle"><input type="checkbox" id="enabled"> 자동 제어 사용</label>
+<section><h2>현재 재생 담당</h2><p id="owner">읽는 중…</p><p id="notice" role="status"></p><p id="errors" role="alert"></p></section>
+<button id="select">현재 탭을 담당으로 지정</button><button id="hold">이 탭 자동 재개 보류</button><button id="reclaim">이 탭 제어 다시 시작</button>
+<label>현재 세션 종류<select id="kind"><option value="auto">자동 판별</option><option value="live">라이브로 취급</option><option value="vod">VOD로 취급</option><option value="unknown">불명 (음소거만)</option></select></label>
+<p class="hint">직접 정지한 영상은 사이트에서 재생하세요. 검색 탭 이동은 담당을 바꾸지 않습니다.</p>
+<nav><a href="options.html" target="_blank">설정</a><a href="diagnostics.html" target="_blank">진단</a><button id="refresh">새로고침</button></nav></main><script src="ui.js"></script></body></html>

@@ -1,0 +1,42 @@
+[
+  {
+    "file": "background.js",
+    "sha256": "B247E1D5928C23BCBE520B46A95A65CA1981A5CFF873C9B62CED526D0FE28ABB",
+    "bytes": 27340
+  },
+  {
+    "file": "content.js",
+    "sha256": "4B025BEB01109C6CE01DA6B53398FC6CB357F267A4AFFFB38F21F782197016AE",
+    "bytes": 11081
+  },
+  {
+    "file": "diagnostics.html",
+    "sha256": "33850C45786E0637DFFE7C2D34D7A7D014957AED8EBCEF13E7249D748B3E61F2",
+    "bytes": 542
+  },
+  {
+    "file": "manifest.json",
+    "sha256": "936D74A1A406CD648EC149E22A5983D79F051E5D1B4D8F2F977A25701D2D47D5",
+    "bytes": 750
+  },
+  {
+    "file": "options.html",
+    "sha256": "C971C7FA061DB799EFD3F5DC5863E5EEA6A4803B1279C13B2961ECD03A139EA6",
+    "bytes": 1043
+  },
+  {
+    "file": "popup.html",
+    "sha256": "264ABD669C2C79886AC4E22CD21D4E1B6B3950F469D165EAB3864D5E712310C3",
+    "bytes": 1179
+  },
+  {
+    "file": "styles.css",
+    "sha256": "8DB1D8DE1678585438947B6AEAA10C8757640A396B209736988CFE7EB8F4B22E",
+    "bytes": 1147
+  },
+  {
+    "file": "ui.js",
+    "sha256": "CCFC9EF0BDE20E71F981D54C48AA2A45F943F8D35B78BB767494ED1FACB6F221",
+    "bytes": 3635
+  }
+]
