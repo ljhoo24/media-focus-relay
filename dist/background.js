@@ -515,14 +515,9 @@
       if (change.url || change.status === "loading") {
         const next = route(change.url ?? current.url ?? "");
         const old = coordinator.state.media[tab];
-        if (old && (change.status === "loading" || next?.session !== old.session)) {
-          if (change.status === "loading") {
-            const set = retired.get(tab) ?? /* @__PURE__ */ new Set();
-            set.add(old.document);
-            retired.set(tab, set);
-          }
+        if (old && next?.session !== old.session) {
           if (!next) await coordinator.forget(tab, false);
-          else if (next.session !== old.session || change.status === "loading") await coordinator.hold(tab);
+          else await coordinator.hold(tab);
         }
         if (next) await coordinator.guardEarly(tab);
         else coordinator.clearEarly(tab);

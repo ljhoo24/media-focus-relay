@@ -26,10 +26,12 @@ chrome.tabs.onUpdated.addListener((tab,change,current)=>{
     if(change.discarded||change.frozen){await coordinator.hold(tab);return;}
     if(change.url||change.status==='loading'){
       const next=route(change.url??current.url??'');const old=coordinator.state.media[tab];
-      if(old&&(change.status==='loading'||next?.session!==old.session)){
-        if(change.status==='loading'){const set=retired.get(tab)??new Set();set.add(old.document);retired.set(tab,set);}
+      // A loading event can arrive after the new document's first snapshot.
+      // Retire documents only when a replacement document reports below;
+      // otherwise we can blacklist the current player until a full reload.
+      if(old&&next?.session!==old.session){
         if(!next)await coordinator.forget(tab,false);
-        else if(next.session!==old.session||change.status==='loading')await coordinator.hold(tab);
+        else await coordinator.hold(tab);
       }
       if(next)await coordinator.guardEarly(tab);else coordinator.clearEarly(tab);
       await scan(tab);

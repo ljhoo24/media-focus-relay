@@ -27,8 +27,17 @@ try{
   const muted=async page=>worker.evaluate(async id=>(await chrome.tabs.get(id)).mutedInfo.muted,await tabId(page));
   const paused=page=>page.locator('video').evaluate(v=>v.paused);
   const pass=name=>{results.push({name,status:'PASS'});console.log('PASS',name);};
+  const first=await open('NEW-FIRST','unknown',true,true);await activate(first);const fid=await tabId(first);
+  await waitFor(async()=>(await status())?.owner===fid&&!await muted(first),'new first tab unmuted');
+  assert.equal(await paused(first),false);pass('New foreground autoplay releases initial mute without an existing owner');
+  await first.close();await waitFor(async()=>(await status())?.owner===null,'first owner closed');
   const a=await open('A','vod',false,true);await activate(a);await a.click('#play');const aid=await tabId(a);
   await waitFor(async()=> (await status())?.owner===aid,'A owner');pass('VOD foreground playback acquires owner');
+  const fresh=await open('NEW-WITH-OWNER','unknown',true,true);await activate(fresh);const freshId=await tabId(fresh);
+  await waitFor(async()=>(await status())?.owner===freshId&&!await muted(fresh),'new tab takeover unmuted');
+  assert.equal(await paused(fresh),false);assert.equal(await paused(a),true);assert.equal(await muted(a),true);
+  pass('New foreground autoplay releases initial mute while suppressing the previous owner');
+  await activate(a);await waitFor(async()=>(await status())?.owner===aid&&!await muted(a),'A after new tab');await fresh.close();
   const search=await context.newPage();await search.goto(base+'/search');await activate(search);
   await waitFor(async()=> (await status())?.focused===await tabId(search),'search focus');assert.equal((await status()).owner,aid);assert.equal(await paused(a),false);assert.equal(await muted(a),false);pass('F02 search keeps VOD playing and unmuted');
   const b=await open('B','vod',true,false);const bid=await tabId(b);
