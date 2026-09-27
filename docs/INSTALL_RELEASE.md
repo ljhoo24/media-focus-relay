@@ -1,4 +1,4 @@
-# Media Focus Relay v0.1.0 설치
+# Media Focus Relay v0.1.1 설치
 
 1. ZIP을 고정된 위치에 압축 해제합니다. 설치 후 이 폴더를 지우거나 이동하지 마세요.
 2. Chrome 120 이상에서 `chrome://extensions`를 엽니다.
@@ -14,7 +14,7 @@
 
 제거 전 팝업에서 **자동 제어 OFF**로 바꾸세요. 자체 음소거만 정리하며 정지했던 VOD를 일괄 재생하지 않습니다. 확장을 바로 삭제해 음소거가 남으면 Chrome 탭 메뉴에서 직접 해제하세요.
 
-로컬 정책·DOM 테스트 42개 및 확장 브라우저 시나리오 18개를 통과했습니다. 실제 사이트 DOM과 다시보기 기본 pause/play 일부를 확인했으나 **광고·SPA·실제 음성 인계·Windows Alt+Tab을 포함한 전체 실서비스 호환성은 미검증**입니다.
+로컬 정책·DOM·이벤트 테스트 43개 및 확장 브라우저 시나리오 20개를 통과했습니다. v0.1.1은 새 탭에서 음소거가 유지되는 문제를 수정합니다. 실제 사이트 DOM과 다시보기 기본 pause/play 일부를 확인했으나 **광고·SPA·실제 음성 인계·Windows Alt+Tab을 포함한 전체 실서비스 호환성은 미검증**입니다.
 
 소스·자세한 사용법·검증 보고서: https://github.com/ljhoo24/media-focus-relay
 전체 제한과 수동 수용 절차는 저장소의 `docs/KNOWN_LIMITATIONS.md`, `tests/manual/ACCEPTANCE.md`에서 확인하세요.

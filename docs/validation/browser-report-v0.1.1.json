@@ -1,0 +1,87 @@
+{
+  "date": "2026-09-27T05:57:20.388Z",
+  "browser": "153.0.8010.12",
+  "results": [
+    {
+      "name": "New foreground autoplay releases initial mute without an existing owner",
+      "status": "PASS"
+    },
+    {
+      "name": "VOD foreground playback acquires owner",
+      "status": "PASS"
+    },
+    {
+      "name": "New foreground autoplay releases initial mute while suppressing the previous owner",
+      "status": "PASS"
+    },
+    {
+      "name": "F02 search keeps VOD playing and unmuted",
+      "status": "PASS"
+    },
+    {
+      "name": "F07 background VOD pauses without stealing owner",
+      "status": "PASS"
+    },
+    {
+      "name": "F05 VOD handoff pauses A and resumes B with receipt",
+      "status": "PASS"
+    },
+    {
+      "name": "F05 return resumes only extension-paused media",
+      "status": "PASS"
+    },
+    {
+      "name": "F08 background live stays playing and muted",
+      "status": "PASS"
+    },
+    {
+      "name": "F03 F04 live handoff never pauses live",
+      "status": "PASS"
+    },
+    {
+      "name": "M01 H05 direct pause remains paused without fallback",
+      "status": "PASS"
+    },
+    {
+      "name": "H01 close restores previous owner without activating its tab",
+      "status": "PASS"
+    },
+    {
+      "name": "F13 F14 search in another window keeps global owner",
+      "status": "PASS"
+    },
+    {
+      "name": "R03 element replacement never reuses previous pause receipt",
+      "status": "PASS"
+    },
+    {
+      "name": "F01 search keeps live playback and sound permission",
+      "status": "PASS"
+    },
+    {
+      "name": "R06 actual worker stop and wake preserves owner without mass resume",
+      "status": "PASS"
+    },
+    {
+      "name": "H03 close option OFF leaves previous VOD paused",
+      "status": "PASS"
+    },
+    {
+      "name": "R01 rapid tab changes converge to final viewing selection",
+      "status": "PASS"
+    },
+    {
+      "name": "R11 internal OFF releases owned mute",
+      "status": "PASS"
+    },
+    {
+      "name": "R11 OFF never resumes paused VODs",
+      "status": "PASS"
+    },
+    {
+      "name": "UI options and diagnostics render",
+      "status": "PASS"
+    }
+  ],
+  "scope": "Local synthetic fixtures; no service compatibility or acoustic measurement"
+}
