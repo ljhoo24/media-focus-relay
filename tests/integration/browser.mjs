@@ -74,6 +74,17 @@ try{
   for(const page of [live,a,live,a,live])await activate(page);
   await waitFor(async()=>(await status()).owner===lid,'rapid final selection');assert.equal(await muted(a),true);assert.equal(await paused(a),true);pass('R01 rapid tab changes converge to final viewing selection');
   await activate(a);await waitFor(async()=>(await status()).owner===aid,'A after rapid selection');
+  await options.evaluate(()=>chrome.runtime.sendMessage({v:1,type:'HOLD'}));
+  await waitFor(async()=>(await status()).media[aid]?.hold,'explicit hold while playing');
+  await activate(live);await waitFor(async()=>(await status()).owner===lid&&await paused(a),'held A suppressed');
+  assert.equal((await status()).media[aid].hold,true);assert.equal((await status()).media[aid].receipt,null);
+  await activate(a);await waitFor(async()=>(await status()).focused===aid,'held A revisited');
+  assert.equal((await status()).owner,lid);assert.equal(await paused(a),true);
+  pass('Explicit resume hold survives suppression and a later visit');
+  await options.evaluate(()=>chrome.runtime.sendMessage({v:1,type:'RECLAIM'}));
+  await a.click('#play');await waitFor(async()=>(await status()).owner===aid&&!await muted(a),'reclaimed A unmuted');
+  assert.equal((await status()).media[aid].hold,false);
+  pass('Reclaim preserves the original mute state and manual play restores sound permission');
   await options.locator('#enabled').uncheck();await waitFor(async()=>!(await status()).settings.enabled,'OFF');await waitFor(async()=>!(await muted(live)),'OFF releases own mute');assert.equal(await paused(live),false);pass('R11 internal OFF releases owned mute');
   assert.equal(await paused(offVod),true);assert.equal(await paused(replacement),true);pass('R11 OFF never resumes paused VODs');
   await options.screenshot({path:'test-results/options.png'});

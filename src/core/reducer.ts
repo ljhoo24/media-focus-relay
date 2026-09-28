@@ -36,7 +36,8 @@ export function reduce(state: State, event: Event, now = Date.now()): { state: S
       const same = old?.document === m.document && old.session === m.session;
       s.media[m.tab] = { ...m, conflict: old?.conflict ?? false, override: same ? old?.override : undefined };
       if (!same) { s.history = s.history.filter(t => t !== m.tab); if (s.candidate?.tab === m.tab) cancel(); }
-      if ((m.hold || m.ended || m.blocked) && s.candidate?.tab === m.tab) cancel();
+      if (s.candidate?.tab === m.tab && (old?.element !== m.element || !recoverable(s.media[m.tab]) ||
+        (s.candidate.phase === 'suppress' && (!m.ready || !m.playing)))) cancel();
       if (s.browserFocused && m.tab === s.focused) select(m.tab);
       break;
     }

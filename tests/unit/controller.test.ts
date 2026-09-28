@@ -25,5 +25,12 @@ describe('receipt-controlled media',()=>{
   it('autoplay rejection is recorded and not repeatedly forced',async()=>{await c.command(command('PAUSE',{operation:'r'}));v.play=vi.fn().mockRejectedValue(new Error('NotAllowedError'));expect((await c.command(command('RESUME',{receipt:'r'}))).ok).toBe(false);expect(c.blocked).toBe(true);await c.command(command('RESUME',{receipt:'r'}));expect(v.play).toHaveBeenCalledTimes(1);});
   it('pause failure never makes a receipt',async()=>{v.pause=vi.fn();expect((await c.command(command('PAUSE'))).ok).toBe(false);expect(c.receipt).toBeNull();});
   it('OFF clears receipts without play',async()=>{await c.command(command('PAUSE'));await c.command(command('RESET'));expect(c.receipt).toBeNull();expect(v.play).not.toHaveBeenCalled();});
+  it('suppression preserves an explicit hold until the user plays',async()=>{
+    await c.command(command('HOLD'));
+    await c.command(command('PAUSE',{operation:'held-pause'}));
+    expect(paused).toBe(true);expect(c.hold).toBe(true);expect(c.receipt).toBeNull();
+    expect((await c.command(command('RESUME',{receipt:'held-pause'}))).ok).toBe(false);
+    await v.play();expect(c.hold).toBe(false);
+  });
   it('late resume is compensated after newer HOLD (R16)',async()=>{await c.command(command('PAUSE',{operation:'r'}));let done!:()=>void;v.play=vi.fn(()=>new Promise<void>(resolve=>{done=()=>{paused=false;resolve();};}));const p=c.command(command('RESUME',{receipt:'r'}));await c.command(command('HOLD',{epoch:2}));done();expect((await p).ok).toBe(false);expect(paused).toBe(true);});
 });

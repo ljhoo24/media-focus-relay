@@ -30,7 +30,8 @@ export class MediaController {
         this.ownPause=true;
         try{v.pause();}catch{this.ownPause=false;return {ok:false,error:'pause-failed',snapshot:this.snapshot()};}
         if(!v.paused){this.ownPause=false;return {ok:false,error:'pause-unconfirmed',snapshot:this.snapshot()};}
-        this.receipt=c.operation;this.hold=false;
+        // Suppressing a playing tab must not undo an explicit resume hold.
+        this.receipt=this.hold||this.blocked?null:c.operation;
       }
     }
     if(c.action==='RESUME'){

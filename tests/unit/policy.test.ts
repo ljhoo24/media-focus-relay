@@ -22,4 +22,20 @@ describe('playback owner is separate from browser focus', () => {
   it('new selected media wins over older history after close (R02)',()=>{let s=choose(add(add(add(initial(),media(1)),media(2)),media(3)),1);s=choose(s,2);s.focused=3;s.browserFocused=true;s=step(s,{type:'remove',tab:2,closed:true});expect(s.candidate?.tab).toBe(3);});
   it('session changes invalidate history and manual kind override (R04)',()=>{let s=choose(add(add(initial(),media(1)),media(2)),1);s=step(s,{type:'override',tab:1,kind:'live'});s=choose(s,2);s=add(s,media(1,'unknown',{sequence:2,session:'new',element:'new'}));expect(s.history).not.toContain(1);expect(s.media[1].override).toBeUndefined();});
   it('expired candidate cannot suppress existing owner later (R16)',()=>{let s=choose(add(add(initial(),media(1)),media(2)),1);s=step(s,{type:'select',tab:2});const epoch=s.epoch;s=step(s,{type:'expire',now:10000});s=step(s,{type:'prepared',tab:2,epoch,ok:true});expect(s.owner).toBe(1);expect(s.candidate).toBeNull();});
+  it('replacement player cannot inherit a prepared handoff',()=>{
+    let s=choose(add(add(initial(),media(1)),media(2)),1);
+    s=step(s,{type:'select',tab:2});const epoch=s.epoch;
+    s=step(s,{type:'prepared',tab:2,epoch,ok:true});
+    s=add(s,media(2,'vod',{sequence:2,element:'replacement',playing:false,ready:false}));
+    s=step(s,{type:'suppressed',tab:1,epoch,ok:true});
+    expect(s.owner).toBe(1);expect(s.candidate).toBeNull();
+  });
+  it('a candidate that stops buffering readiness cannot commit a handoff',()=>{
+    let s=choose(add(add(initial(),media(1)),media(2)),1);
+    s=step(s,{type:'select',tab:2});const epoch=s.epoch;
+    s=step(s,{type:'prepared',tab:2,epoch,ok:true});
+    s=add(s,media(2,'vod',{sequence:2,ready:false}));
+    s=step(s,{type:'suppressed',tab:1,epoch,ok:true});
+    expect(s.owner).toBe(1);
+  });
 });

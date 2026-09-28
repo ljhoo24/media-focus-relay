@@ -73,7 +73,7 @@ export class Coordinator {
     const lease=this.leases[tab];if(lease){lease.changed=false;lease.conflict=true;}
     if(info.reason==='user'&&!info.muted&&this.state.media[tab]){
       delete this.leases[tab];
-      if(!recoverable(this.state.media[tab])){await this.dispatch({type:'conflict',tab});return;}
+      if(!recoverable({...this.state.media[tab],conflict:false})){await this.dispatch({type:'conflict',tab});return;}
       await this.dispatch({type:'reclaim',tab});await this.dispatch({type:'select',tab});
     }else if(info.reason==='user'&&info.muted){
       this.leases[tab]={originalMuted:true,changed:false,reasons:reasons(this.state,tab),conflict:false};await this.persist();
@@ -119,6 +119,8 @@ export class Coordinator {
         const ok=await this.perTab(e.tab,async()=>{
           if(!this.valid(e))return false;
           if(!await this.mute(e.tab,['transitionGuard']))return false;
+          // Focus, settings, or the target player may have changed during tabs.update.
+          if(!this.valid(e))return false;
           const m=this.state.media[e.tab];
           if(m&&effectiveKind(m)==='vod'&&m.playing){const r=await this.command(m,'PAUSE',e.epoch);if(!r.ok)this.state.errors[e.tab]='정지 실패 · 음소거 대체';}
           return this.valid(e);
@@ -145,7 +147,7 @@ export class Coordinator {
         if(s.candidate?.tab===tab)continue;
         if(s.owner!==tab&&effectiveKind(m)==='vod'&&m.playing){
           const r=await this.command(m,'PAUSE',s.epoch);if(!r.ok){this.state.errors[tab]='정지 실패 · 음소거 대체';this.dirty.delete(tab);}
-        } else if(s.owner===tab&&!s.candidate&&m.receipt&&!m.hold&&!m.blocked){await this.command(m,'RESUME',s.epoch);}
+        } else if(s.owner===tab&&s.candidate?.phase!=='suppress'&&m.receipt&&!m.hold&&!m.blocked){await this.command(m,'RESUME',s.epoch);}
       }
     }).catch(()=>{this.dirty.delete(tab);if(this.state.media[tab])this.state.errors[tab]='탭 접근 불가 · 재개 필요';}).finally(()=>{this.syncing.delete(tab);if(this.dirty.has(tab)&&!this.fault)this.reconcile(tab);});
   }
@@ -154,7 +156,15 @@ export class Coordinator {
     await this.dispatch({type:'settings',settings:{enabled}});
     if(!enabled){this.early.clear();for(const m of Object.values(this.state.media))await this.command(m,'RESET',this.state.epoch);for(const tab of Object.keys(this.leases).map(Number))this.reconcile(tab);}
   }
-  async reclaim(tab:number){delete this.leases[tab];await this.dispatch({type:'reclaim',tab});}
+  async reclaim(tab:number){
+    await this.perTab(tab,async()=>{
+      const current=await this.api.tabs.get(tab);
+      // Keep our original state when we still own this mute; otherwise the
+      // next guard would mistake our own mute for a preexisting user mute.
+      if(!ownsMute(this.leases[tab],current.mutedInfo,this.api.runtime.id))delete this.leases[tab];
+      await this.dispatch({type:'reclaim',tab});
+    });
+  }
   async forget(tab:number,closed:boolean){this.early.delete(tab);await this.dispatch({type:'remove',tab,closed});if(closed){delete this.leases[tab];await this.persist();}}
   async probeAll(){
     for(const m of Object.values(this.state.media)){
