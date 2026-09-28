@@ -52,7 +52,7 @@
           s.history = s.history.filter((t) => t !== m.tab);
           if (s.candidate?.tab === m.tab) cancel();
         }
-        if ((m.hold || m.ended || m.blocked) && s.candidate?.tab === m.tab) cancel();
+        if (s.candidate?.tab === m.tab && (old?.element !== m.element || !recoverable(s.media[m.tab]) || s.candidate.phase === "suppress" && (!m.ready || !m.playing))) cancel();
         if (s.browserFocused && m.tab === s.focused) select(m.tab);
         break;
       }
@@ -287,7 +287,7 @@
       }
       if (info.reason === "user" && !info.muted && this.state.media[tab]) {
         delete this.leases[tab];
-        if (!recoverable(this.state.media[tab])) {
+        if (!recoverable({ ...this.state.media[tab], conflict: false })) {
           await this.dispatch({ type: "conflict", tab });
           return;
         }
@@ -348,6 +348,7 @@
           const ok = await this.perTab(e.tab, async () => {
             if (!this.valid(e)) return false;
             if (!await this.mute(e.tab, ["transitionGuard"])) return false;
+            if (!this.valid(e)) return false;
             const m = this.state.media[e.tab];
             if (m && effectiveKind(m) === "vod" && m.playing) {
               const r = await this.command(m, "PAUSE", e.epoch);
@@ -395,7 +396,7 @@
               this.state.errors[tab] = "\uC815\uC9C0 \uC2E4\uD328 \xB7 \uC74C\uC18C\uAC70 \uB300\uCCB4";
               this.dirty.delete(tab);
             }
-          } else if (s.owner === tab && !s.candidate && m.receipt && !m.hold && !m.blocked) {
+          } else if (s.owner === tab && s.candidate?.phase !== "suppress" && m.receipt && !m.hold && !m.blocked) {
             await this.command(m, "RESUME", s.epoch);
           }
         }
@@ -421,8 +422,11 @@
       }
     }
     async reclaim(tab) {
-      delete this.leases[tab];
-      await this.dispatch({ type: "reclaim", tab });
+      await this.perTab(tab, async () => {
+        const current = await this.api.tabs.get(tab);
+        if (!ownsMute(this.leases[tab], current.mutedInfo, this.api.runtime.id)) delete this.leases[tab];
+        await this.dispatch({ type: "reclaim", tab });
+      });
     }
     async forget(tab, closed) {
       this.early.delete(tab);

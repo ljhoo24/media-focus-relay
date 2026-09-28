@@ -12,7 +12,7 @@
 
 ## 설치
 
-릴리스 배포본은 [GitHub Releases](https://github.com/ljhoo24/media-focus-relay/releases)에서 `media-focus-relay-v0.1.1.zip`을 내려받아 압축을 풀고, `manifest.json`이 있는 폴더를 로드하면 됩니다. 아래는 소스 저장소를 이용하는 방법입니다.
+릴리스 배포본은 [GitHub Releases](https://github.com/ljhoo24/media-focus-relay/releases)에서 `media-focus-relay-v0.1.2.zip`을 내려받아 압축을 풀고, `manifest.json`이 있는 폴더를 로드하면 됩니다. 아래는 소스 저장소를 이용하는 방법입니다.
 
 1. Chrome 120 이상에서 `chrome://extensions`를 엽니다.
 2. 개발자 모드를 켜고 **압축해제된 확장 프로그램을 로드합니다**를 누릅니다.

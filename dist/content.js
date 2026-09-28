@@ -159,8 +159,7 @@
             this.ownPause = false;
             return { ok: false, error: "pause-unconfirmed", snapshot: this.snapshot() };
           }
-          this.receipt = c.operation;
-          this.hold = false;
+          this.receipt = this.hold || this.blocked ? null : c.operation;
         }
       }
       if (c.action === "RESUME") {
