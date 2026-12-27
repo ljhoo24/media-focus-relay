@@ -5,6 +5,7 @@ export const effectiveKind = (m: Media) => m.override ?? m.kind;
 export function reasons(s: State, tab: number): Reason[] {
   if (!s.settings.enabled || s.media[tab]?.conflict) return [];
   const r: Reason[] = [];
+  if (s.desktop) r.push('desktop');
   if (s.owner !== tab) r.push('nonOwner');
   if (s.candidate?.tab === tab) r.push('transitionGuard');
   if (!s.browserFocused && s.settings.muteWhenChromeUnfocused) r.push('browserBlur');
@@ -14,7 +15,7 @@ export function reduce(state: State, event: Event, now = Date.now()): { state: S
   const s = structuredClone(state); const effects: Effect[] = [];
   const cancel = () => { s.epoch++; s.candidate = null; };
   const select = (tab: number) => {
-    if (!s.settings.enabled || s.owner === tab || s.candidate?.tab === tab || !recoverable(s.media[tab])) return;
+    if (!s.settings.enabled || s.desktop || s.owner === tab || s.candidate?.tab === tab || !recoverable(s.media[tab])) return;
     s.epoch++; s.candidate = { tab, epoch: s.epoch, phase: 'prepare', expires: now + 8000 };
     effects.push({ type: 'prepare', tab, epoch: s.epoch });
   };
@@ -25,6 +26,29 @@ export function reduce(state: State, event: Event, now = Date.now()): { state: S
     s.owner = tab; s.candidate = null; delete s.errors[tab];
   };
   switch (event.type) {
+    case 'desktop': {
+      if (event.playing) {
+        if (!s.settings.enabled || !s.settings.desktopLink) break;
+        if (s.candidate) cancel();
+        s.desktop = true;
+      } else if (s.desktop) {
+        s.desktop = false;
+        const owner = s.owner === null ? undefined : s.media[s.owner];
+        if (event.take !== undefined) {
+          // Keep the former owner suppressed until the selected tab is ready.
+          if (s.owner !== null && event.take !== s.owner) {
+            s.history = [s.owner, ...s.history.filter(t => t !== s.owner)].slice(0, 30);
+            s.owner = null;
+          }
+          select(event.take);
+        }
+        else if (owner?.receipt && (!s.settings.restoreOnClose || !event.restore)) {
+          owner.hold = true;
+          owner.receipt = null;
+        }
+      }
+      break;
+    }
     case 'focus':
       if (event.tab !== s.focused && s.candidate) cancel();
       s.focused = event.tab; s.browserFocused = event.browserFocused;
@@ -67,7 +91,7 @@ export function reduce(state: State, event: Event, now = Date.now()): { state: S
     }
     case 'settings':
       Object.assign(s.settings, event.settings);
-      if (!s.settings.enabled) { cancel(); s.owner = null; s.history = []; for (const m of Object.values(s.media)) { m.receipt = null; m.hold = !m.playing; } }
+      if (!s.settings.enabled) { s.desktop = false; cancel(); s.owner = null; s.history = []; for (const m of Object.values(s.media)) { m.receipt = null; m.hold = !m.playing; } }
       else if (s.focused !== null) select(s.focused);
       break;
     case 'hold':

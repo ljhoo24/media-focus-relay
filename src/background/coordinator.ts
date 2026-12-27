@@ -15,6 +15,8 @@ export class Coordinator {
     const r=session.runtime as {state:State;leases:Record<number,Lease>;generation:ReturnType<typeof crypto.randomUUID>;logs:{time:number;event:string;tab?:number;epoch:number}[]}|undefined;
     if(r?.state?.version===1){this.state=r.state;this.leases=r.leases??{};this.generation=r.generation;this.logs=r.logs??[];this.state.epoch++;this.state.candidate=null;}
     if(local.settings)Object.assign(this.state.settings,local.settings);
+    // An old port cannot grant playback priority after a worker restart.
+    this.state.desktop=false;
   }
   private log(event:string,tab?:number){if(this.state.settings.debug)this.logs=[...this.logs,{time:Date.now(),event,tab,epoch:this.state.epoch}].slice(-100);}
   persist(){
@@ -144,10 +146,10 @@ export class Coordinator {
         if(this.state!==s){this.dirty.add(tab);continue;}
         if(!ok||!m||m.conflict)continue;
         if(!s.settings.enabled){if(m.receipt)await this.command(m,'RESET',s.epoch);continue;}
-        if(s.candidate?.tab===tab)continue;
-        if(s.owner!==tab&&effectiveKind(m)==='vod'&&m.playing){
+        if(s.candidate?.tab===tab||(s.desktop&&m.hold))continue;
+        if((s.desktop||s.owner!==tab)&&effectiveKind(m)==='vod'&&m.playing){
           const r=await this.command(m,'PAUSE',s.epoch);if(!r.ok){this.state.errors[tab]='정지 실패 · 음소거 대체';this.dirty.delete(tab);}
-        } else if(s.owner===tab&&s.candidate?.phase!=='suppress'&&m.receipt&&!m.hold&&!m.blocked){await this.command(m,'RESUME',s.epoch);}
+        } else if(!s.desktop&&s.owner===tab&&s.candidate?.phase!=='suppress'&&m.receipt&&!m.hold&&!m.blocked){await this.command(m,'RESUME',s.epoch);}
       }
     }).catch(()=>{this.dirty.delete(tab);if(this.state.media[tab])this.state.errors[tab]='탭 접근 불가 · 재개 필요';}).finally(()=>{this.syncing.delete(tab);if(this.dirty.has(tab)&&!this.fault)this.reconcile(tab);});
   }

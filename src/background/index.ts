@@ -1,8 +1,10 @@
+import { DesktopLink } from './desktop';
 import { Coordinator } from './coordinator';
 import { route } from '../content/adapters';
 import { isSnapshot, isUiSender } from '../shared/validation';
 import { defaults } from '../shared/types';
 const coordinator=new Coordinator();
+const desktop=new DesktopLink(coordinator);
 const retired=new Map<number,Set<string>>();
 let focusTimer:ReturnType<typeof setTimeout>;
 const ready=coordinator.restore().catch(()=>{coordinator.state.settings.enabled=false;coordinator.state.errors[-1]='복원 실패 · 자동 제어 OFF';});
@@ -52,19 +54,30 @@ chrome.runtime.onMessage.addListener((message:unknown,sender,reply)=>{
       if(!isSnapshot(msg.snapshot)||msg.snapshot.session!==r.session)return {ok:false};
       const old=coordinator.state.media[tab.id!];
       if(old&&old.document!==sender.documentId){const set=retired.get(tab.id!)??new Set();set.add(old.document);retired.set(tab.id!,set);}
-      await coordinator.receive(tab.id!,sender.documentId,tab.windowId,msg.snapshot);coordinator.retryCandidate();return {ok:true};
+      await coordinator.receive(tab.id!,sender.documentId,tab.windowId,msg.snapshot);
+      if(msg.snapshot.userPlay===true&&msg.snapshot.playing&&tab.active&&
+         (await chrome.windows.get(tab.windowId)).focused){
+        const current=coordinator.state.media[tab.id!];
+        if(current?.document===sender.documentId&&current.session===msg.snapshot.session&&
+           current.element===msg.snapshot.element&&(!old||old.document!==sender.documentId||old.sequence<msg.snapshot.sequence))
+          desktop.take(tab.id!);
+      }
+      coordinator.retryCandidate();return {ok:true};
     }
     if(!isUiSender(sender,chrome.runtime.id))return {ok:false,error:'forbidden'};
     const [active]=await chrome.tabs.query({active:true,lastFocusedWindow:true});const tab=active?.id;
     switch(msg.type){
-      case 'GET_STATUS':return {ok:true,state:coordinator.state,leases:coordinator.leases,logs:coordinator.logs,activeTab:tab};
-      case 'SET_ENABLED':if(typeof msg.enabled==='boolean')await coordinator.setEnabled(msg.enabled);break;
+      case 'GET_STATUS':return {ok:true,state:coordinator.state,desktopStatus:desktop.status,leases:coordinator.leases,logs:coordinator.logs,activeTab:tab};
+      case 'SET_ENABLED':if(typeof msg.enabled==='boolean')await coordinator.setEnabled(msg.enabled);desktop.update();break;
       case 'SETTINGS':{
         const input=msg.settings as Record<string,unknown>|undefined;const settings:Record<string,boolean>={};
         for(const key of Object.keys(defaults))if(key!=='enabled'&&typeof input?.[key]==='boolean')settings[key]=input[key] as boolean;
-        await coordinator.dispatch({type:'settings',settings});break;
+        await coordinator.dispatch({type:'settings',settings});desktop.update();break;
       }
-      case 'SELECT':if(tab!==undefined)await coordinator.dispatch({type:'select',tab});break;
+      case 'SELECT':if(tab!==undefined){
+        if(coordinator.state.desktop)desktop.take(tab);
+        else await coordinator.dispatch({type:'select',tab});
+      }break;
       case 'HOLD':if(tab!==undefined)await coordinator.hold(tab);break;
       case 'RECLAIM':if(tab!==undefined)await coordinator.reclaim(tab);break;
       case 'OVERRIDE':if(tab!==undefined&&['auto','vod','live','unknown'].includes(msg.kind as string))await coordinator.dispatch({type:'override',tab,kind:msg.kind as 'auto'|'vod'|'live'|'unknown'});break;
@@ -88,4 +101,4 @@ async function inject(){
 }
 chrome.runtime.onInstalled.addListener(()=>{void ready.then(inject).catch(()=>{});});
 chrome.runtime.onStartup.addListener(()=>{void ready.then(inject).catch(()=>{});});
-void ready.then(async()=>{await focus();await coordinator.probeAll();await coordinator.dispatch({type:'expire',now:Date.now()});}).catch(()=>{});
+void ready.then(async()=>{desktop.update();await focus();await coordinator.probeAll();await coordinator.dispatch({type:'expire',now:Date.now()});}).catch(()=>{});

@@ -1,7 +1,7 @@
 import { build } from 'esbuild';
 import { cp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 const fixture = process.argv.includes('--fixture');
-const outdir = fixture ? '.test-dist' : 'dist';
+const outdir = fixture ? '.test-dist' : process.argv.includes('--videoplayer') ? 'releases/videoplayer' : 'dist';
 await mkdir(outdir, {recursive:true});
 await cp('public', outdir, {recursive:true});
 if(!fixture)for(const name of ['background','content','ui'])await rm(`${outdir}/${name}.js.map`,{force:true});
