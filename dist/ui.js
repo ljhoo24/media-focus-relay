@@ -9,7 +9,12 @@
       if (!result?.ok) throw new Error();
       const s = result.state, tab = result.activeTab, m = tab === void 0 ? void 0 : s.media[tab];
       const owner = s.owner === null ? void 0 : s.media[s.owner];
-      if ($("owner")) $("owner").textContent = owner ? `\uD0ED ${owner.tab} \xB7 ${owner.session.split(":")[0]} \xB7 ${owner.override ?? owner.kind} \xB7 ${owner.blocked ? "\uC218\uB3D9 \uC7AC\uC0DD \uD544\uC694" : owner.hold ? "\uC790\uB3D9 \uC7AC\uAC1C \uBCF4\uB958" : owner.playing ? "\uC7AC\uC0DD \uC911" : "\uC815\uC9C0"}` : "\uB2F4\uB2F9 \uC5C6\uC74C \xB7 \uC601\uC0C1\uC744 \uC9C1\uC811 \uC7AC\uC0DD\uD558\uC138\uC694";
+      if ($("extensionId")) $("extensionId").textContent = chrome.runtime.id;
+      const link = $("desktopLink");
+      if (link) link.checked = !!s.settings.desktopLink;
+      if ($("desktopStatus")) $("desktopStatus").textContent = result.desktopStatus;
+      if (s.desktop && $("owner")) $("owner").textContent = "VideoPlayer\uC5D0\uC11C \uC7AC\uC0DD \uC911";
+      else if ($("owner")) $("owner").textContent = owner ? `\uD0ED ${owner.tab} \xB7 ${owner.session.split(":")[0]} \xB7 ${owner.override ?? owner.kind} \xB7 ${owner.blocked ? "\uC218\uB3D9 \uC7AC\uC0DD \uD544\uC694" : owner.hold ? "\uC790\uB3D9 \uC7AC\uAC1C \uBCF4\uB958" : owner.playing ? "\uC7AC\uC0DD \uC911" : "\uC815\uC9C0"}` : "\uB2F4\uB2F9 \uC5C6\uC74C \xB7 \uC601\uC0C1\uC744 \uC9C1\uC811 \uC7AC\uC0DD\uD558\uC138\uC694";
       if ($("notice")) $("notice").textContent = m?.conflict ? "\uC678\uBD80 \uC81C\uC5B4\uC640 \uCDA9\uB3CC\uD558\uC5EC \uC81C\uC5B4\uB97C \uC591\uBCF4\uD588\uC2B5\uB2C8\uB2E4." : m?.kind === "unknown" && !m.override ? "\uC885\uB958 \uD310\uBCC4 \uADFC\uAC70 \uBD80\uC871: \uC74C\uC18C\uAC70\uB9CC \uC801\uC6A9\uD569\uB2C8\uB2E4. \uD544\uC694\uD558\uBA74 \uD604\uC7AC \uC138\uC158\uC744 VOD\uB85C \uC9C0\uC815\uD558\uC138\uC694." : s.candidate ? "\uC804\uD658 \uC900\uBE44 \uC911 \xB7 \uAE30\uC874 \uB2F4\uB2F9 \uC720\uC9C0" : "";
       for (const key of ["enabled", "restoreOnClose", "muteWhenChromeUnfocused", "debug"]) {
         const el = $(key);
@@ -44,6 +49,22 @@
   for (const key of ["restoreOnClose", "muteWhenChromeUnfocused", "debug"]) $(key)?.addEventListener("change", async (e) => {
     await send("SETTINGS", { settings: { [key]: e.target.checked } });
     await refresh();
+  });
+  $("desktopLink")?.addEventListener("change", async (e) => {
+    const input = e.target;
+    const permissions = { permissions: ["nativeMessaging"] };
+    try {
+      if (input.checked && !await chrome.permissions.request(permissions)) {
+        input.checked = false;
+        return;
+      }
+      await send("SETTINGS", { settings: { desktopLink: input.checked } });
+      if (!input.checked) await chrome.permissions.remove(permissions);
+      await refresh();
+    } catch {
+      input.checked = false;
+      if ($("errors")) $("errors").textContent = "\uC5F0\uB3D9 \uAD8C\uD55C\uC744 \uD655\uC778\uD558\uC138\uC694.";
+    }
   });
   $("kind")?.addEventListener("change", async (e) => {
     await send("OVERRIDE", { kind: e.target.value });

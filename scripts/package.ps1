@@ -8,8 +8,8 @@ function Get-RelayHash([string]$Path) {
   finally { $relayInputStream.Dispose(); $relayHashAlgorithm.Dispose() }
 }
 $relayRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$relayManifest = Get-Content -Raw -LiteralPath (Join-Path $relayRoot 'dist/manifest.json') | ConvertFrom-Json
-$relayPackage = Get-Content -Raw -LiteralPath (Join-Path $relayRoot 'package.json') | ConvertFrom-Json
+$relayManifest = Get-Content -Encoding UTF8 -Raw -LiteralPath (Join-Path $relayRoot 'dist/manifest.json') | ConvertFrom-Json
+$relayPackage = Get-Content -Encoding UTF8 -Raw -LiteralPath (Join-Path $relayRoot 'package.json') | ConvertFrom-Json
 if ($relayManifest.version -ne $relayPackage.version) { throw 'Manifest and package version mismatch' }
 $relayOutput = Join-Path $relayRoot 'releases'
 New-Item -ItemType Directory -Path $relayOutput -Force | Out-Null
@@ -18,7 +18,7 @@ $relayZipPath = Join-Path $relayOutput $relayZipName
 $relayFiles = @('manifest.json', 'background.js', 'content.js', 'ui.js', 'popup.html', 'options.html', 'diagnostics.html', 'styles.css')
 $relayActual = @(Get-ChildItem -LiteralPath (Join-Path $relayRoot 'dist') -File | Select-Object -ExpandProperty Name)
 if (@(Compare-Object ($relayFiles | Sort-Object) ($relayActual | Sort-Object)).Count -ne 0) { throw 'Unexpected dist files; refusing to package' }
-foreach ($relayRecord in (Get-Content -Raw -LiteralPath (Join-Path $relayRoot 'docs/BUILD_HASHES.json') | ConvertFrom-Json)) {
+foreach ($relayRecord in (Get-Content -Encoding UTF8 -Raw -LiteralPath (Join-Path $relayRoot 'docs/BUILD_HASHES.json') | ConvertFrom-Json)) {
   if ((Get-RelayHash (Join-Path $relayRoot "dist/$($relayRecord.file)")) -ne $relayRecord.sha256) { throw "Stale build hash: $($relayRecord.file)" }
 }
 $relayEntries = @{}

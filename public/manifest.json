@@ -1,5 +1,5 @@
 {
-  "manifest_version": 3, "name": "Media Focus Relay", "version": "0.1.2",
+  "manifest_version": 3, "name": "Media Focus Relay", "version": "0.1.4",
   "description": "검색 중에는 재생을 유지하고 시청 대상을 바꿀 때 미디어를 인계합니다.",
   "minimum_chrome_version": "120", "incognito": "not_allowed",
   "permissions": ["storage", "scripting"],

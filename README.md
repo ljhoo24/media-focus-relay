@@ -12,14 +12,14 @@
 
 ## 설치
 
-릴리스 배포본은 [GitHub Releases](https://github.com/ljhoo24/media-focus-relay/releases)에서 `media-focus-relay-v0.1.2.zip`을 내려받아 압축을 풀고, `manifest.json`이 있는 폴더를 로드하면 됩니다. 아래는 소스 저장소를 이용하는 방법입니다.
+릴리스 배포본은 [GitHub Releases](https://github.com/ljhoo24/media-focus-relay/releases)에서 `media-focus-relay-v0.1.4.zip`을 내려받아 압축을 풀고, `manifest.json`이 있는 폴더를 로드하면 됩니다. 아래는 소스 저장소를 이용하는 방법입니다.
 
 1. Chrome 120 이상에서 `chrome://extensions`를 엽니다.
 2. 개발자 모드를 켜고 **압축해제된 확장 프로그램을 로드합니다**를 누릅니다.
 3. 이 프로젝트의 **`dist` 폴더**를 선택합니다. 루트나 `.test-dist`를 선택하지 마세요.
 4. YouTube/치지직 영상 페이지를 열고 직접 재생합니다. 이미 열려 있던 페이지에서 감지가 안 되면 페이지를 한 번 새로고침합니다.
 
-배포본에 원격 서버·키·네이티브 앱·추가 설치 도구는 필요하지 않습니다. 개발 빌드에만 Node/npm이 필요합니다.
+일반 탭 제어는 별도 프로그램 없이 동작합니다. Windows에서 [VideoPlayer와 연동](docs/VideoPlayer.md)하려면 호스트를 등록한 뒤 양쪽 설정에서 연결을 켜세요. 개발 빌드에만 Node/npm이 필요합니다.
 
 ## 사용
 
@@ -36,7 +36,7 @@
 
 ## 권한과 지원 범위
 
-`storage`, `scripting` 및 `https://www.youtube.com/*`, `https://chzzk.naver.com/*`만 요청합니다. 지원 시청 페이지의 확인된 주 video만 선택합니다. 모든 URL, cookies, tabs, debugger, capture, nativeMessaging 권한은 없습니다.
+`storage`, `scripting` 및 `https://www.youtube.com/*`, `https://chzzk.naver.com/*`만 요청합니다. 지원 시청 페이지의 확인된 주 video만 선택합니다. 선택 기능인 VideoPlayer 연동을 켤 때만 nativeMessaging 권한을 요청합니다.
 
 초기 대상은 YouTube `/watch?v=...`와 치지직 `/live/...`, `/video/...`. Shorts, Music, 임베드, 미리보기, 시크릿, 다른 프로필/앱은 제외합니다. 따라서 브라우저 전체 소리 독점을 보장하지 않습니다.
 

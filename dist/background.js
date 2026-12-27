@@ -1,7 +1,103 @@
 "use strict";
 (() => {
+  // src/background/desktop.ts
+  var DesktopLink = class {
+    constructor(coordinator2) {
+      this.coordinator = coordinator2;
+    }
+    coordinator;
+    port;
+    token;
+    transfer;
+    releaseTimer;
+    retryTimer;
+    status = "\uC5F0\uB3D9 \uAEBC\uC9D0";
+    get enabled() {
+      const { enabled, desktopLink } = this.coordinator.state.settings;
+      return enabled && desktopLink;
+    }
+    async release(restore) {
+      clearTimeout(this.releaseTimer);
+      this.token = void 0;
+      const state = this.coordinator.state;
+      const t = restore ? this.transfer : void 0;
+      this.transfer = void 0;
+      const m = t && this.coordinator.state.media[t.tab];
+      const take = t && m && m.document === t.document && m.session === t.session && m.element === t.element ? t.tab : void 0;
+      if (state.desktop && state.owner !== null && take === void 0 && (!restore || !state.settings.restoreOnClose) && state.media[state.owner]?.receipt) {
+        await this.coordinator.hold(state.owner);
+      }
+      if (!this.token) await this.coordinator.dispatch({ type: "desktop", playing: false, restore, take });
+    }
+    failed() {
+      this.status = "\uC5F0\uACB0 \uC2E4\uD328 \xB7 \uD638\uC2A4\uD2B8 \uB4F1\uB85D\uACFC \uC5F0\uB3D9 \uAD8C\uD55C\uC744 \uD655\uC778\uD558\uC138\uC694.";
+      this.port = void 0;
+      void this.release(false).catch(() => {
+      });
+      clearTimeout(this.retryTimer);
+      if (this.enabled) this.retryTimer = setTimeout(() => this.update(), 15e3);
+    }
+    update() {
+      clearTimeout(this.retryTimer);
+      if (!this.enabled) {
+        this.status = "\uC5F0\uB3D9 \uAEBC\uC9D0";
+        const old = this.port;
+        this.port = void 0;
+        old?.disconnect();
+        if (old || this.coordinator.state.desktop) void this.release(false).catch(() => {
+        });
+        return;
+      }
+      if (this.port) return;
+      this.status = "\uD638\uC2A4\uD2B8 \uC5F0\uACB0 \uC911";
+      try {
+        const port = chrome.runtime.connectNative("com.custommedia.videoplayer");
+        this.port = port;
+        port.onDisconnect.addListener(() => {
+          void chrome.runtime.lastError;
+          if (this.port === port) this.failed();
+        });
+        port.onMessage.addListener((msg) => {
+          if (this.port !== port || !this.enabled || msg?.v !== 1 || typeof msg.playing !== "boolean") return;
+          clearTimeout(this.releaseTimer);
+          if (msg.playing && typeof msg.token === "string" && /^[0-9a-f-]{36}$/i.test(msg.token)) {
+            this.status = "VideoPlayer\uC5D0\uC11C \uC7AC\uC0DD \uC911";
+            this.transfer = void 0;
+            this.token = msg.token;
+            void this.coordinator.dispatch({ type: "desktop", playing: true }).catch(() => {
+            });
+          } else if (!msg.playing) {
+            this.status = msg.loaded ? "VideoPlayer \uC77C\uC2DC\uC815\uC9C0 \xB7 \uD0ED\uC5D0\uC11C \uC9C1\uC811 \uC7AC\uC0DD\uD558\uBA74 \uC804\uD658\uB429\uB2C8\uB2E4." : "\uD638\uC2A4\uD2B8 \uC5F0\uACB0\uB428 \xB7 \uD50C\uB808\uC774\uC5B4 \uB300\uAE30 \uC911";
+            this.token = void 0;
+            if (msg.loaded && !this.transfer) return;
+            if (this.coordinator.state.desktop || this.transfer)
+              this.releaseTimer = setTimeout(() => void this.release(true).catch(() => {
+              }), this.transfer ? 0 : 750);
+          }
+        });
+      } catch {
+        this.failed();
+      }
+    }
+    take(tab) {
+      const m = this.coordinator.state.media[tab];
+      if (!this.enabled || !this.port || !this.coordinator.state.desktop || !m || m.conflict || m.ended || m.hold || !m.playing && !m.receipt) return;
+      this.transfer = { tab, document: m.document, session: m.session, element: m.element };
+      if (!this.token) {
+        void this.release(true).catch(() => {
+        });
+        return;
+      }
+      try {
+        this.port.postMessage({ v: 1, pause: true, token: this.token });
+      } catch {
+        this.failed();
+      }
+    }
+  };
+
   // src/shared/types.ts
-  var defaults = { enabled: true, restoreOnClose: true, muteWhenChromeUnfocused: false, debug: false };
+  var defaults = { desktopLink: false, enabled: true, restoreOnClose: true, muteWhenChromeUnfocused: false, debug: false };
 
   // src/core/reducer.ts
   var initial = () => ({ version: 1, epoch: 0, focused: null, browserFocused: false, owner: null, candidate: null, history: [], media: {}, settings: { ...defaults }, errors: {} });
@@ -10,6 +106,7 @@
   function reasons(s, tab) {
     if (!s.settings.enabled || s.media[tab]?.conflict) return [];
     const r = [];
+    if (s.desktop) r.push("desktop");
     if (s.owner !== tab) r.push("nonOwner");
     if (s.candidate?.tab === tab) r.push("transitionGuard");
     if (!s.browserFocused && s.settings.muteWhenChromeUnfocused) r.push("browserBlur");
@@ -23,7 +120,7 @@
       s.candidate = null;
     };
     const select = (tab) => {
-      if (!s.settings.enabled || s.owner === tab || s.candidate?.tab === tab || !recoverable(s.media[tab])) return;
+      if (!s.settings.enabled || s.desktop || s.owner === tab || s.candidate?.tab === tab || !recoverable(s.media[tab])) return;
       s.epoch++;
       s.candidate = { tab, epoch: s.epoch, phase: "prepare", expires: now + 8e3 };
       effects.push({ type: "prepare", tab, epoch: s.epoch });
@@ -37,6 +134,27 @@
       delete s.errors[tab];
     };
     switch (event.type) {
+      case "desktop": {
+        if (event.playing) {
+          if (!s.settings.enabled || !s.settings.desktopLink) break;
+          if (s.candidate) cancel();
+          s.desktop = true;
+        } else if (s.desktop) {
+          s.desktop = false;
+          const owner = s.owner === null ? void 0 : s.media[s.owner];
+          if (event.take !== void 0) {
+            if (s.owner !== null && event.take !== s.owner) {
+              s.history = [s.owner, ...s.history.filter((t) => t !== s.owner)].slice(0, 30);
+              s.owner = null;
+            }
+            select(event.take);
+          } else if (owner?.receipt && (!s.settings.restoreOnClose || !event.restore)) {
+            owner.hold = true;
+            owner.receipt = null;
+          }
+        }
+        break;
+      }
       case "focus":
         if (event.tab !== s.focused && s.candidate) cancel();
         s.focused = event.tab;
@@ -101,6 +219,7 @@
       case "settings":
         Object.assign(s.settings, event.settings);
         if (!s.settings.enabled) {
+          s.desktop = false;
           cancel();
           s.owner = null;
           s.history = [];
@@ -185,6 +304,7 @@
         this.state.candidate = null;
       }
       if (local.settings) Object.assign(this.state.settings, local.settings);
+      this.state.desktop = false;
     }
     log(event, tab) {
       if (this.state.settings.debug) this.logs = [...this.logs, { time: Date.now(), event, tab, epoch: this.state.epoch }].slice(-100);
@@ -389,14 +509,14 @@
             if (m.receipt) await this.command(m, "RESET", s.epoch);
             continue;
           }
-          if (s.candidate?.tab === tab) continue;
-          if (s.owner !== tab && effectiveKind(m) === "vod" && m.playing) {
+          if (s.candidate?.tab === tab || s.desktop && m.hold) continue;
+          if ((s.desktop || s.owner !== tab) && effectiveKind(m) === "vod" && m.playing) {
             const r = await this.command(m, "PAUSE", s.epoch);
             if (!r.ok) {
               this.state.errors[tab] = "\uC815\uC9C0 \uC2E4\uD328 \xB7 \uC74C\uC18C\uAC70 \uB300\uCCB4";
               this.dirty.delete(tab);
             }
-          } else if (s.owner === tab && s.candidate?.phase !== "suppress" && m.receipt && !m.hold && !m.blocked) {
+          } else if (!s.desktop && s.owner === tab && s.candidate?.phase !== "suppress" && m.receipt && !m.hold && !m.blocked) {
             await this.command(m, "RESUME", s.epoch);
           }
         }
@@ -462,6 +582,7 @@
 
   // src/background/index.ts
   var coordinator = new Coordinator();
+  var desktop = new DesktopLink(coordinator);
   var retired = /* @__PURE__ */ new Map();
   var focusTimer;
   var ready = coordinator.restore().catch(() => {
@@ -554,6 +675,11 @@
           retired.set(tab2.id, set);
         }
         await coordinator.receive(tab2.id, sender.documentId, tab2.windowId, msg.snapshot);
+        if (msg.snapshot.userPlay === true && msg.snapshot.playing && tab2.active && (await chrome.windows.get(tab2.windowId)).focused) {
+          const current = coordinator.state.media[tab2.id];
+          if (current?.document === sender.documentId && current.session === msg.snapshot.session && current.element === msg.snapshot.element && (!old || old.document !== sender.documentId || old.sequence < msg.snapshot.sequence))
+            desktop.take(tab2.id);
+        }
         coordinator.retryCandidate();
         return { ok: true };
       }
@@ -562,19 +688,24 @@
       const tab = active?.id;
       switch (msg.type) {
         case "GET_STATUS":
-          return { ok: true, state: coordinator.state, leases: coordinator.leases, logs: coordinator.logs, activeTab: tab };
+          return { ok: true, state: coordinator.state, desktopStatus: desktop.status, leases: coordinator.leases, logs: coordinator.logs, activeTab: tab };
         case "SET_ENABLED":
           if (typeof msg.enabled === "boolean") await coordinator.setEnabled(msg.enabled);
+          desktop.update();
           break;
         case "SETTINGS": {
           const input = msg.settings;
           const settings = {};
           for (const key of Object.keys(defaults)) if (key !== "enabled" && typeof input?.[key] === "boolean") settings[key] = input[key];
           await coordinator.dispatch({ type: "settings", settings });
+          desktop.update();
           break;
         }
         case "SELECT":
-          if (tab !== void 0) await coordinator.dispatch({ type: "select", tab });
+          if (tab !== void 0) {
+            if (coordinator.state.desktop) desktop.take(tab);
+            else await coordinator.dispatch({ type: "select", tab });
+          }
           break;
         case "HOLD":
           if (tab !== void 0) await coordinator.hold(tab);
@@ -623,6 +754,7 @@
     });
   });
   void ready.then(async () => {
+    desktop.update();
     await focus();
     await coordinator.probeAll();
     await coordinator.dispatch({ type: "expire", now: Date.now() });

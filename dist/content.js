@@ -63,6 +63,15 @@
       this.evidence = evidence;
       this.changed = changed;
       const options = { signal: this.abort.signal };
+      const markInput = () => {
+        if (video.paused) this.inputUntil = performance.now() + 1500;
+      };
+      document.addEventListener("pointerdown", (e) => {
+        if (e.isTrusted && e.target instanceof Element && video.parentElement?.parentElement?.contains(e.target)) markInput();
+      }, { ...options, capture: true });
+      document.addEventListener("keydown", (e) => {
+        if (e.isTrusted && [" ", "k", "MediaPlayPause"].includes(e.key) && !(e.target instanceof Element && e.target.closest("input,textarea,[contenteditable]"))) markInput();
+      }, { ...options, capture: true });
       video.addEventListener("pause", () => {
         if (this.ownPause) this.ownPause = false;
         else {
@@ -72,6 +81,8 @@
         this.changed();
       }, options);
       video.addEventListener("play", () => {
+        this.userPlay = !this.ownPlay && document.hasFocus() && performance.now() < this.inputUntil;
+        this.inputUntil = 0;
         if (!this.ownPlay) {
           this.hold = false;
           this.receipt = null;
@@ -92,6 +103,8 @@
     kind;
     evidence;
     changed;
+    inputUntil = 0;
+    userPlay = false;
     receipt = null;
     hold = false;
     blocked = false;
@@ -115,8 +128,9 @@
       }
     }
     snapshot() {
-      const v = this.video;
-      return { session: this.session, element: this.element, sequence: ++this.sequence, kind: this.kind, playing: !v.paused && !v.ended, ready: v.readyState >= 3 && !v.error, ended: v.ended, hold: this.hold, receipt: this.receipt, evidence: this.evidence, blocked: this.blocked };
+      const v = this.video, userPlay = this.userPlay;
+      this.userPlay = false;
+      return { ...userPlay && !v.paused ? { userPlay: true } : {}, session: this.session, element: this.element, sequence: ++this.sequence, kind: this.kind, playing: !v.paused && !v.ended, ready: v.readyState >= 3 && !v.error, ended: v.ended, hold: this.hold, receipt: this.receipt, evidence: this.evidence, blocked: this.blocked };
     }
     command(c) {
       if (c.session !== this.session || c.element !== this.element || !this.video.isConnected) return Promise.resolve({ ok: false, error: "target-mismatch" });
